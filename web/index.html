@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+
+<!--    old hash compatibility-->
+    <script>
+        // Check for redirect query param (Clean URL Logic)
+        const params = new URLSearchParams(window.location.search);
+        const redirect = params.get('redirect');
+        if (redirect) {
+            // Immediately restore the original path
+            // This hides 'flutter.html' and tells Flutter to load this route
+            console.log('Restoring clean URL via redirect param:', redirect);
+            window.history.replaceState(null, '', redirect);
+        }
+
+        if (window.location.hash) {
+          var hash = window.location.hash;
+
+          // Only run if the hash looks like a Flutter Route ("#/")
+          if (hash.startsWith('#/')) {
+
+            // Remove the '#' symbol (substring(1) drops the first character)
+            // "#/events" becomes "/events"
+            var newPath = hash.substring(1);
+
+            // Replace the current history state
+            window.history.replaceState(null, null, newPath);
+          }
+        }
+    </script>
+
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="Application for events.">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Festapp">
+
+  <!-- Favicon -->
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16x16.png">
+  <link rel="manifest" href="./site.webmanifest">
+  <link rel="mask-icon" href="./safari-pinned-tab.svg" color="#5bbad5">
+  <meta name="msapplication-TileColor" content="#da532c">
+  <meta name="theme-color" content="#ffffff">
+
+  <title>Festapp</title>
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <script>
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+
+   async function initializeOneSignal(callback, errorCallback) {
+       if (!window.OneSignalInitialized) {
+           window.OneSignalInitialized = true;
+           OneSignalDeferred.push(async function(OneSignal) {
+               try {
+                 await OneSignal.init({
+                       appId: "73f77f22-961a-4ded-9647-e33a7ac14f90",
+                       safari_web_id: "web.onesignal.auto.34cabfa2-ddd9-46d0-b8b2-6fad793020e0",
+                       allowLocalhostAsSecureOrigin: true,
+                       persistNotification: false,
+                       welcomeNotification: {
+                         title: "Notifikace",
+                         message: "Děkujeme za povolení notifikací.",
+                       },
+                       serviceWorkerParam: { scope: "/push/" },
+                       serviceWorkerPath: "./push/OneSignalSDKWorker.js",
+                   });
+
+                   OneSignal.Notifications.addEventListener('foregroundWillDisplay', function(event) {
+                       console.log("Received notification: ", event.notification.title, event.notification.body);
+                       // Show SnackBar or do async work
+                   });
+               } catch (error) {
+                 console.log("OneSignal initialization failed:", error);
+               }
+
+               if (callback) callback(null);
+           });
+       }
+   }
+
+   async function requestNotificationPermission(callback, errorCallback) {
+       try {
+           await OneSignal.Notifications.requestPermission()
+           console.log("Notification permission request sent.");
+           if (callback) callback(getNotificationPermission());
+       } catch (error) {
+           console.error("Notification permission request failed:", error);
+           if (errorCallback) errorCallback(error);
+       }
+   }
+
+   async function logout(callback, errorCallback) {
+       OneSignalDeferred.push(async function(OneSignal) {
+           await OneSignal.logout();
+           console.log("User has been logged out from OneSignal.");
+       });
+       if (callback) callback(null);
+   }
+
+   async function login(externalId, callback, errorCallback) {
+       console.log("User is logging to OneSignal with Id:", externalId);
+       OneSignalDeferred.push(async function(OneSignal) {
+           await OneSignal.login(externalId);
+           console.log("User has been logged in to OneSignal successfully with externalId:", externalId);
+       });
+       if (callback) callback(null);
+   }
+
+   function getNotificationPermission() {
+    // Check if the Notification API is supported
+    if (!("Notification" in window)) {
+      console.error("This browser does not support desktop notifications.");
+      return false;
+    }
+
+    // Check if the site is served over HTTPS or is running on localhost
+    if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost') {
+      console.error("Notifications require a secure context (HTTPS).");
+      return false;
+    }
+
+    // Return the permission status
+    return OneSignal.Notifications.permission;
+  }
+
+   async function optIn(callback, errorCallback) {
+       try {
+           await OneSignal.User.PushSubscription.optIn();
+           console.log("User has opted in for notifications.");
+       } catch (error) {
+           console.error("Opt-in for notifications failed:", error);
+       }
+       if (callback) callback(null);
+   }
+
+   async function optOut(callback, errorCallback) {
+       try {
+           await OneSignal.User.PushSubscription.optOut();
+           console.log("User has opted out of notifications.");
+       } catch (error) {
+           console.error("Opt-out of notifications failed:", error);
+       }
+       if (callback) callback(null);
+   }
+  </script>
+  <script>
+    function setMetaThemeColor(color) {
+        document.querySelector('meta[name="theme-color"]').setAttribute("content", color);
+      }
+    function setBodyBackgroundColor(color) {
+      document.body.style.backgroundColor = color;
+    }
+  </script>
+</head>
+<body>
+
+<script>
+  // Disable swipe back gesture globally
+  document.body.style.overscrollBehaviorX = "none";
+  document.body.style.overscrollBehaviorY = "none";
+
+  let deferredPrompt;
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    deferredPrompt = e;
+    e.preventDefault();
+    return false;
+  });
+
+  function promptInstall(){
+     deferredPrompt.prompt();
+  }
+
+  // Listen for app install event
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    appInstalled();
+  });
+
+  // Track how PWA was launched (either from browser or as PWA)
+  function getLaunchMode() {
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
+    if(deferredPrompt) hasPrompt();
+    if (document.referrer.startsWith('android-app://')) {
+      appLaunchedAsTWA();
+    } else if (navigator.standalone || isStandalone) {
+      appLaunchedAsPWA();
+    } else {
+      window.appLaunchedInBrowser();
+    }
+  }
+</script>
+
+<script>
+  window.addEventListener('load', function(ev) {
+      {{flutter_js}}
+      {{flutter_build_config}}
+
+      _flutter.loader.load({
+        onEntrypointLoaded: async function(engineInitializer) {
+          const appRunner = await engineInitializer.initializeEngine({
+            useColorEmoji: true
+          });
+          await appRunner.runApp();
+        }
+      });
+    });
+</script>
+
+<style>
+    body {
+      background-color: white;
+      height: 100vh;
+      width: 100vw;
+      margin: 0px;
+    }
+    .main-content {
+      height: 100%;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.4s ease-out;
+    }
+
+    svg {
+    margin-top: -170px;
+    max-width: 280px;
+    max-height: 100px;
+    position: absolute;
+    }
+
+
+  /* HTML: <div class="loader"></div> */
+  .loader {
+    height: 50px;
+    width: 50px;
+    aspect-ratio: 1;
+    display: grid;
+    border: 4px solid #0000;
+    border-radius: 50%;
+    border-color: #ccc #0000;
+    animation: l16 1s infinite linear;
+  }
+  .loader::before,
+  .loader::after {
+    content: "";
+    grid-area: 1/1;
+    margin: 2px;
+    border: inherit;
+    border-radius: 50%;
+  }
+  .loader::before {
+    border-color: #253759 #0000;
+    animation: inherit;
+    animation-duration: .5s;
+    animation-direction: reverse;
+  }
+  .loader::after {
+    margin: 8px;
+  }
+  @keyframes l16 {
+    100%{transform: rotate(1turn)}
+  }
+</style>
+
+  <div class="main-content" id="loader-content">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 512" width="1024" height="512">
+      <path id="fstapp" class="s0" aria-label="festapp" fill="#253759"  d="m117.4 300.7q0 31-31.5 36.3 2.7-29.3 2.7-57.1v-59.9q-11 0-24.3 2.6 0-24 24.3-24v-16q0-43.2 46.6-43.2h24q0 21.4-17.8 21.4-24.6 0-24.6 23.2v14.6h42.4q0 21.4-18.4 21.4h-23.4zm120.5 23.7q-64.6 0-64.6-63.7 0-31.5 16.6-48.3 16.8-17 48-17 50.6 0 50.6 38.6 0 35.2-45 35.2h-41.1q1.3 17.1 10.4 25.1 9.1 8 26.9 8 8.8 0 18.4-2.7 9.6-2.7 12-2.7 13.1 0 15.2 19.5-23.2 8-47.4 8zm-35.5-73.9h30.4q28.5 0 28.5-17.6-0.2-17.3-24.5-17.3-32.8 0-34.4 34.9zm105.6 66.4q1.6-21.8 15.4-21.8 3 0 12.8 3.4 10.2 3.5 20.8 3.5 24.8 0 24.8-15.2 0-13.3-35.2-20.8-35.2-7.5-35.2-34.1 0-17.4 13.4-27 13.3-9.5 37.3-9.5 25.6 0 43.7 5.3-1.3 21.8-14.9 21.8-2.4 0-11.2-2.4-8.8-2.4-16.5-2.4-24.8 0-24.8 12.8 0 12.3 35.4 20.3 35.8 7.7 35.8 36.5 0 18.2-13.9 27.8-13.6 9.3-40.3 9.3-28.8 0-47.4-7.5zm189.3 5.9q-44.6 0-44.6-41.1v-61.8q-9.3 0-23.9 2.6 0-19.7 13.8-23.2 12.5-3.1 12.5-18.3v-25.4q26.4 0 26.4 21.4v21.5h42.4q0 21.4-19.4 21.4h-23v59.4q0 20.3 22.7 20.3 18.1 0 18.1 20.8-9.6 2.4-25 2.4zm81.3 1.1q-19.2 0-29.6-9.4-10.1-9.6-10.1-26.6 0-31.5 57.3-40.8l25.6-4.3q0-22.9-30.4-22.9-6.2 0-15.2 2.1-9.1 1.9-13.6 1.9-11.2 0-13.3-19.5 22.4-7.2 44.5-7.2 56.8 0 56.8 45.6v39.2q0 19.5 4.2 39.7-29.3 0-31.4-18.4-14.4 20.6-44.8 20.6zm10.9-20.8q20 0 32.3-12.8v-29.6l-23.5 4.2q-30.4 6.2-30.4 21.9 0 16.3 21.6 16.3zm94.7 71.1q2.6-21.6 2.6-43.4v-89.1q0-21.6-2.6-43.2 29.6 0 29.6 18.4 14.3-21.5 44.2-21.5 23.7 0 36.5 16.7 12.8 16.6 12.8 47.8 0 31.2-12.8 47.7-12.5 16.5-36.5 16.5-26.7 0-41.8-17.6v44q0 23.7-32 23.7zm63.7-71.9q14.9 0 21.8-10.4 7.2-10.4 7.2-32 0-22.2-7.2-32.3-6.9-10.1-21.8-10.1-17.4 0-31.7 11.7v61.1q14.3 12 31.7 12zm88 71.9q2.6-21.6 2.6-43.4v-89.1q0-21.6-2.6-43.2 29.5 0 29.5 18.4 14.4-21.5 44.3-21.5 23.7 0 36.5 16.7 12.8 16.6 12.8 47.8 0 31.2-12.8 47.7-12.5 16.5-36.5 16.5-26.7 0-41.9-17.6v44q0 23.7-31.9 23.7zm63.7-71.9q14.9 0 21.8-10.4 7.2-10.4 7.2-32 0-22.2-7.2-32.3-6.9-10.1-21.8-10.1-17.4 0-31.8 11.7v61.1q14.4 12 31.8 12z"/>
+    </svg>
+    <div class="loader">
+
+    </div>
+
+  </div>
+</body>
+</html>
